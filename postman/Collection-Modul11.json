@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "SiPustaka Modul 11",
+    "name": "SiPustaka Modul 11 - Newman verified",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Koleksi pengujian API untuk praktikum dan tugas akhir. Unggah cover lewat form-data pada request create/update."
+    "description": "Postman Collection untuk auth, CRUD, sampul, peminjaman dan respons 401/403/404/409/422. File contoh sampul berada di postman/sample-cover.png."
   },
   "variable": [
     {
@@ -12,14 +12,62 @@
     {
       "key": "token",
       "value": ""
+    },
+    {
+      "key": "other_token",
+      "value": ""
+    },
+    {
+      "key": "register_email",
+      "value": ""
+    },
+    {
+      "key": "other_email",
+      "value": ""
+    },
+    {
+      "key": "book_id",
+      "value": ""
+    },
+    {
+      "key": "loan_id",
+      "value": ""
+    },
+    {
+      "key": "conflict_book_id",
+      "value": ""
     }
   ],
   "item": [
     {
-      "name": "Auth",
+      "name": "Autentikasi",
       "item": [
         {
-          "name": "Register",
+          "name": "Protected endpoint without token returns 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Protected endpoint without token returns 401: 401\", function () { pm.expect(pm.response.code).to.eql(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register new user",
           "request": {
             "method": "POST",
             "header": [
@@ -35,7 +83,7 @@
             "url": "{{base_url}}/auth/register",
             "body": {
               "mode": "raw",
-              "raw": "{\"name\": \"Dimas Demo\", \"email\": \"dimas.demo@example.test\", \"password\": \"praktikum123\", \"password_confirmation\": \"praktikum123\", \"device_name\": \"Postman\"}",
+              "raw": "{\"name\": \"Postman Audit\", \"email\": \"{{register_email}}\", \"password\": \"praktikum123\", \"password_confirmation\": \"praktikum123\", \"device_name\": \"Newman\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -45,18 +93,27 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"register_email\", \"audit.\" + pm.variables.replaceIn(\"{{$guid}}\") + \"@example.test\");"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if ([200, 201].includes(pm.response.code)) { pm.environment.set('token', pm.response.json().data.token); }"
+                  "pm.test(\"Register new user: 201\", function () { pm.expect(pm.response.code).to.eql(201); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Login",
+          "name": "Login demo account",
           "request": {
             "method": "POST",
             "header": [
@@ -72,7 +129,7 @@
             "url": "{{base_url}}/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\"email\": \"dimas.demo@example.test\", \"password\": \"praktikum123\", \"device_name\": \"Postman\"}",
+              "raw": "{\"email\": \"demo@perpustakaan.test\", \"password\": \"praktikum123\", \"device_name\": \"Newman\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -86,14 +143,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if ([200, 201].includes(pm.response.code)) { pm.environment.set('token', pm.response.json().data.token); }"
+                  "pm.test(\"Login demo account: 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().data.token);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Me",
+          "name": "Get current profile",
           "request": {
             "method": "GET",
             "header": [
@@ -113,35 +171,107 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get current profile: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Logout",
+          "name": "Register second user for ownership check",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/auth/logout",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
+            "url": "{{base_url}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Postman Other\", \"email\": \"{{other_email}}\", \"password\": \"praktikum123\", \"password_confirmation\": \"praktikum123\", \"device_name\": \"Newman\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
                 }
-              ]
+              }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"other_email\", \"audit.\" + pm.variables.replaceIn(\"{{$guid}}\") + \"@example.test\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Register second user for ownership check: 201\", function () { pm.expect(pm.response.code).to.eql(201); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login second user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{other_email}}\", \"password\": \"praktikum123\", \"device_name\": \"Newman\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login second user: 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.collectionVariables.set(\"other_token\", pm.response.json().data.token);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "Data",
+      "name": "Books dan Loans",
       "item": [
         {
           "name": "List books",
@@ -154,10 +284,21 @@
               }
             ],
             "url": "{{base_url}}/books"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List books: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Create book with cover",
+          "name": "Create book with cover upload",
           "request": {
             "method": "POST",
             "header": [
@@ -182,17 +323,17 @@
               "formdata": [
                 {
                   "key": "judul",
-                  "value": "Buku Uji",
+                  "value": "Buku Audit Newman",
                   "type": "text"
                 },
                 {
                   "key": "penulis",
-                  "value": "Dimas Demo",
+                  "value": "Dimas",
                   "type": "text"
                 },
                 {
                   "key": "penerbit",
-                  "value": "Penerbit Kampus",
+                  "value": "Penerbit Audit",
                   "type": "text"
                 },
                 {
@@ -202,21 +343,32 @@
                 },
                 {
                   "key": "stok",
-                  "value": "3",
+                  "value": "2",
                   "type": "text"
                 },
                 {
                   "key": "cover",
-                  "value": "",
                   "type": "file",
-                  "src": ""
+                  "src": "postman/sample-cover.png"
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create book with cover upload: 201\", function () { pm.expect(pm.response.code).to.eql(201); });",
+                  "pm.collectionVariables.set(\"book_id\", String(pm.response.json().data.id));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Update book via method override",
+          "name": "Update book using method override",
           "request": {
             "method": "POST",
             "header": [
@@ -225,7 +377,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/books/1",
+            "url": "{{base_url}}/books/{{book_id}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -246,17 +398,17 @@
                 },
                 {
                   "key": "judul",
-                  "value": "Buku Uji Revisi",
+                  "value": "Buku Audit Newman Revisi",
                   "type": "text"
                 },
                 {
                   "key": "penulis",
-                  "value": "Dimas Demo",
+                  "value": "Dimas",
                   "type": "text"
                 },
                 {
                   "key": "penerbit",
-                  "value": "Penerbit Kampus",
+                  "value": "Penerbit Audit",
                   "type": "text"
                 },
                 {
@@ -271,16 +423,26 @@
                 },
                 {
                   "key": "cover",
-                  "value": "",
                   "type": "file",
-                  "src": ""
+                  "src": "postman/sample-cover.png"
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update book using method override: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Open book cover",
+          "name": "Open uploaded cover",
           "request": {
             "method": "GET",
             "header": [
@@ -289,20 +451,35 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/books/1/cover"
-          }
+            "url": "{{base_url}}/books/{{book_id}}/cover"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Open uploaded cover: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Delete book",
+          "name": "Invalid book is rejected with 422",
           "request": {
-            "method": "DELETE",
+            "method": "POST",
             "header": [
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/books/1",
+            "url": "{{base_url}}/books",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -312,11 +489,55 @@
                   "type": "string"
                 }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid book is rejected with 422: 422\", function () { pm.expect(pm.response.code).to.eql(422); });"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "My loans",
+          "name": "Unknown book returns 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/books/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unknown book returns 404: 404\", function () { pm.expect(pm.response.code).to.eql(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My loans before borrow",
           "request": {
             "method": "GET",
             "header": [
@@ -336,10 +557,21 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"My loans before borrow: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Borrow book",
+          "name": "Borrow the created book",
           "request": {
             "method": "POST",
             "header": [
@@ -365,17 +597,29 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"book_id\": 1}",
+              "raw": "{\"book_id\": \"{{book_id}}\"}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Borrow the created book: 201\", function () { pm.expect(pm.response.code).to.eql(201); });",
+                  "pm.collectionVariables.set(\"loan_id\", String(pm.response.json().data.id));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Return loan",
+          "name": "Other user cannot return this loan: 403",
           "request": {
             "method": "PATCH",
             "header": [
@@ -388,7 +632,54 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/loans/1",
+            "url": "{{base_url}}/loans/{{loan_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{other_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"Dikembalikan\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Other user cannot return this loan: 403: 403\", function () { pm.expect(pm.response.code).to.eql(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Return own loan",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/loans/{{loan_id}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -408,10 +699,21 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Return own loan: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Delete loan",
+          "name": "Delete returned loan",
           "request": {
             "method": "DELETE",
             "header": [
@@ -420,7 +722,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/loans/1",
+            "url": "{{base_url}}/loans/{{loan_id}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -431,7 +733,232 @@
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete returned loan: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete book without loan history",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/books/{{book_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete book without loan history: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create zero-stock book",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/books",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "judul",
+                  "value": "Buku Stok Habis Newman",
+                  "type": "text"
+                },
+                {
+                  "key": "penulis",
+                  "value": "Dimas",
+                  "type": "text"
+                },
+                {
+                  "key": "penerbit",
+                  "value": "Penerbit Audit",
+                  "type": "text"
+                },
+                {
+                  "key": "tahun_terbit",
+                  "value": "2026",
+                  "type": "text"
+                },
+                {
+                  "key": "stok",
+                  "value": "0",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create zero-stock book: 201\", function () { pm.expect(pm.response.code).to.eql(201); });",
+                  "pm.collectionVariables.set(\"conflict_book_id\", String(pm.response.json().data.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Borrow zero-stock book returns 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/loans",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"book_id\": \"{{conflict_book_id}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Borrow zero-stock book returns 409: 409\", function () { pm.expect(pm.response.code).to.eql(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete zero-stock test book",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/books/{{conflict_book_id}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete zero-stock test book: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout demo account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/logout",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logout demo account: 200\", function () { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
